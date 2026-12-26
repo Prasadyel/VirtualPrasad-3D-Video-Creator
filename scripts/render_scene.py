@@ -19,7 +19,6 @@ scene.render.resolution_percentage = 60
 scene.render.fps = 24
 scene.frame_end = seconds * scene.render.fps
 scene.render.image_settings.file_format = "PNG"
-scene.render.filepath = "output/frame_"
 
 # Dark studio world and floor
 world = bpy.data.worlds.new("VirtualPrasad World")
