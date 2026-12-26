@@ -1,0 +1,56 @@
+name: Render Free 3D Motion Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Video title"
+        required: true
+        default: "Virtual Prasad"
+      format:
+        description: "Output format"
+        type: choice
+        options: [vertical, horizontal]
+        default: vertical
+      seconds:
+        description: "Duration in seconds (first test: 8)"
+        required: true
+        default: "8"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+
+      - name: Render 3D scene
+        env:
+          VIDEO_TITLE: ${{ inputs.title }}
+          VIDEO_FORMAT: ${{ inputs.format }}
+          VIDEO_SECONDS: ${{ inputs.seconds }}
+        run: |
+          mkdir -p output
+          blender -b -t 2 --python scripts/render_scene.py
+
+      - name: Encode MP4
+        run: |
+          ffmpeg -y -framerate 24 -i output/frame_%04d.png \
+            -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p \
+            -movflags +faststart output/virtual_prasad_3d.mp4
+
+      - name: Upload rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: virtual-prasad-3d-video
+          path: output/virtual_prasad_3d.mp4
+          retention-days: 3
