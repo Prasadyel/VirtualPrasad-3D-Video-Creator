@@ -1,17 +1,18 @@
 import bpy
 import math
 import os
+from mathutils import Vector
 
 # Original procedural 3D motion scene. No third-party models or textures.
 title = os.environ.get("VIDEO_TITLE", "Virtual Prasad")
 fmt = os.environ.get("VIDEO_FORMAT", "vertical")
 seconds = max(4, min(20, int(os.environ.get("VIDEO_SECONDS", "8"))))
 
-bpy.ops.object.select_all(action="SELECT)
+bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE_NEXT"
+scene.render.engine = "BLENDER_EEVEE_NEXT" if bpy.app.version >= (4, 2, 0) else "BLENDER_EEVEE"
 scene.render.resolution_x = 1080 if fmt == "vertical" else 1920
 scene.render.resolution_y = 1920 if fmt == "vertical" else 1080
 scene.render.resolution_percentage = 60
@@ -36,8 +37,12 @@ def material(name, color, metallic=0.0, roughness=0.35, emission=0.0):
     bs.inputs["Metallic"].default_value = metallic
     bs.inputs["Roughness"].default_value = roughness
     if emission:
-        bs.inputs["Emission Color"].default_value = (*color, 1)
-        bs.inputs["Emission Strength"].default_value = emission
+        emission_input = bs.inputs.get("Emission Color") or bs.inputs.get("Emission")
+        if emission_input:
+            emission_input.default_value = (*color, 1)
+        strength_input = bs.inputs.get("Emission Strength")
+        if strength_input:
+            strength_input.default_value = emission
     return m
 
 blue = material("Electric Blue", (0.015, 0.22, 0.95), 0.65, 0.22, 0.25)
@@ -87,7 +92,7 @@ cam = bpy.context.object
 scene.camera = cam
 cam.data.lens = 52
 def point_at(obj, target):
-    direction = bpy.mathutils.Vector(target) - obj.location
+    direction = Vector(target) - obj.location
     obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 point_at(cam, (0, 0, 0.15))
 cam.location.z = 2.1
