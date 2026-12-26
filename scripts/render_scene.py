@@ -122,7 +122,12 @@ for obj in scene.objects:
 scene.render.image_settings.color_mode = "RGBA"
 scene.view_settings.view_transform = "Standard"
 scene.frame_set(1)
-os.makedirs("output", exist_ok=True)
-scene.render.filepath = "output/frame_"
+output_dir = os.path.abspath("output")
+os.makedirs(output_dir, exist_ok=True)
 scene.camera.data.lens = 52
-bpy.ops.render.render(animation=True)
+print("Render output directory:", output_dir, flush=True)
+for frame in range(1, scene.frame_end + 1):
+    scene.frame_set(frame)
+    scene.render.filepath = os.path.join(output_dir, "frame_%04d.png" % frame)
+    bpy.ops.render.render(write_still=True)
+print("Rendered frame count:", scene.frame_end, flush=True)
